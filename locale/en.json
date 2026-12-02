@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Account Relay",
+    "description": "Use configured model sources with shared concurrency limits, routing groups and session priorities.",
+    "detail": "README.md"
+  }
+}

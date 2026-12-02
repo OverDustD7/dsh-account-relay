@@ -1,0 +1,75 @@
+{
+  "name": "dsh-account-relay",
+  "version": "0.5.0",
+  "description": "Use configured model sources in DeepSeek Harness with shared concurrency limits, routing groups and session priorities.",
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "CHANGELOG.md",
+    "LICENSE",
+    "README.md",
+    "README.zh-CN.md",
+    "client.js",
+    "cordis.patch.yml",
+    "icon.svg",
+    "index.js",
+    "lib/activity.js",
+    "lib/adapter.js",
+    "lib/engine.js",
+    "lib/failures.js",
+    "lib/server.js",
+    "lib/settings.js",
+    "lib/upstream.js",
+    "lib/usage.js",
+    "locale/en.json",
+    "locale/zh.json"
+  ],
+  "engines": {
+    "node": ">=22.5",
+    "dsh": ">=0.2.3-alpha.3"
+  },
+  "scripts": {
+    "check": "node --check index.js && node --check client.js && node --check lib/activity.js && node --check lib/adapter.js && node --check lib/engine.js && node --check lib/failures.js && node --check lib/server.js && node --check lib/settings.js && node --check lib/upstream.js && node --check lib/usage.js",
+    "prepack": "npm run check"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-session"
+      ]
+    },
+    "compatibility": {
+      "dsh": ">=0.2.3-alpha.3"
+    }
+  },
+  "keywords": [
+    "dsh",
+    "deepseek-harness",
+    "dsh-plugin",
+    "model-routing",
+    "concurrency"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/OverDustD7/dsh-account-relay.git"
+  },
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/",
+    "access": "public"
+  }
+}

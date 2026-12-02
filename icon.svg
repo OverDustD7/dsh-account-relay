@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Account Relay">
+  <rect x="4" y="4" width="56" height="56" rx="14" fill="#1f6feb" opacity="0.12"/>
+  <g fill="none" stroke="#1f6feb" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M14 24h20l-6-6"/>
+    <path d="M50 40H30l6 6"/>
+    <path d="M14 24v12h8"/>
+    <path d="M50 40V28h-8"/>
+  </g>
+  <g fill="#1f6feb">
+    <circle cx="14" cy="24" r="3.4"/>
+    <circle cx="50" cy="40" r="3.4"/>
+  </g>
+</svg>
