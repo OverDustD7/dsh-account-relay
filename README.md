@@ -2,7 +2,7 @@
 
 English | [简体中文](README.zh-CN.md)
 
-[![npm version](https://img.shields.io/npm/v/dsh-account-relay?style=flat)](https://www.npmjs.com/package/dsh-account-relay) [![Node.js version requirement](https://img.shields.io/node/v/dsh-account-relay?style=flat)](package.json) [![MIT license](https://img.shields.io/github/license/OverDustD7/dsh-account-relay?style=flat)](LICENSE)
+[![npm version](https://img.shields.io/npm/v/dsh-account-relay?style=flat)](https://www.npmjs.com/package/dsh-account-relay) [![Node.js version requirement](https://img.shields.io/node/v/dsh-account-relay?style=flat)](#requirements) [![MIT license](https://img.shields.io/github/license/OverDustD7/dsh-account-relay?style=flat)](LICENSE)
 
 Account Relay combines model sources already configured in DeepSeek Harness (DSH) into a relay model with shared concurrency limits and per-session routing priorities.
 
