@@ -2,6 +2,8 @@
 
 [English](README.md) | 简体中文
 
+[![npm version](https://img.shields.io/npm/v/dsh-account-relay?style=flat)](https://www.npmjs.com/package/dsh-account-relay) [![Node.js version requirement](https://img.shields.io/node/v/dsh-account-relay?style=flat)](package.json) [![MIT license](https://img.shields.io/github/license/OverDustD7/dsh-account-relay?style=flat)](LICENSE)
+
 账号接力把 DeepSeek Harness（DSH）中已配置的模型来源接到同一个模型入口，由插件管理来源并发和会话优先顺序。
 
 ## 发布与支持状态
