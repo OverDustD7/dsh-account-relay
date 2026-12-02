@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Account Relay",
-    "description": "Use configured model sources with shared concurrency limits, routing groups and session priorities.",
+    "description": "A model provider with shared account concurrency, ordered lanes and session-priority overflow, plus a native sidebar settings panel.",
     "detail": "README.md"
   }
 }

@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "账号接力",
-    "description": "复用 DSH 已配置的模型，设置来源并发、线路优先组和会话优先顺序。",
+    "description": "共享账号并发、有序线路与会话优先级溢出的模型提供商，附带原生侧栏设置面板。",
     "detail": "README.zh-CN.md"
   }
 }

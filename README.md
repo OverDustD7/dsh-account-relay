@@ -8,7 +8,7 @@ Account Relay combines model sources already configured in DeepSeek Harness (DSH
 
 ## Status and support
 
-Account Relay 0.5.0 is maintained for the DSH web interface. The package declares compatibility with DSH 0.2.3-alpha.3 and later. The relay model advertises text input. The sidebar requires the web interface.
+This README describes Account Relay [0.5.1](https://github.com/OverDustD7/dsh-account-relay/releases/tag/v0.5.1) for the DSH web interface. The package declares compatibility with DSH 0.2.3-alpha.3 and later. Relay models advertise text input. The sidebar requires the web interface.
 
 ## Requirements
 
@@ -38,6 +38,8 @@ Set the concurrency limit for each source. Models from the same DSH provider sha
 
 The global protection period defaults to five minutes. The regular-route retry interval defaults to 30 seconds, with up to 10 queued retries. The background reachability interval defaults to 60 seconds.
 
+Set reasoning effort in the conversation's model picker. For DSH catalog sources, an effort uses the matching upstream ID by default. The routing settings can map it to another ID per model. Routes without a supported mapping are skipped for that request. The relay takes the smallest known context window and default output limit across its routes.
+
 Catalog sources reuse DSH's provider configuration and credentials through the DSH adapter. Manually added sources can use a DSH-managed key or an external credential reference. Settings and bounded request and routing records stay under `data/account-relay/` in the DSH home. Records can include session identifiers, source labels, model names, timestamps and error categories. The plugin needs access to DSH's model, credential and web services, its own local data, and the configured upstream endpoints. A configured manual source may also use its provider's usage endpoint.
 
 ### How requests are scheduled
@@ -50,23 +52,23 @@ The scheduler starts with no active requests, queued requests or reserved slots.
 | Regular capacity fills | Use the next eligible group. When a fast slot is needed, the ordered priority list decides which eligible sessions get first claim. If a higher-priority session is on a regular route and can take the fast capacity, the ordinary request waits for an eligible regular slot. After the priority session's active model request ends, the ordinary request can take the released slot and the priority session's next request can take the fast route. |
 | A model request finishes | Release its in-flight count once. When an eligible slot can be reserved, keep it for the same session through tool calls and other gaps in the running turn. A finite source counts an active request and an idle reservation separately and never counts the same slot as both. An unlimited source can retain the route without holding finite capacity. |
 | The whole turn ends or resumes | Start the protection countdown for the session's reserved route when DSH reports the end of the turn. If the session returns before expiry, it can reuse the reservation. A compatible, wholly unused earlier route can be tried on the next request without waiting for expiry. A priority handoff can also transfer a slot at a request boundary. |
-| Protection expires | Release the reservation and re-evaluate waiting requests. A session already generating keeps that request on its current route. It can move on a subsequent request. When several sessions are eligible to return to a regular route, arrivals and free capacity can still affect which session returns first. |
+| Protection expires | Release the reservation and re-evaluate waiting requests. Requests already generating continue on their current routes. When a higher-priority session qualifies for available fast capacity and a lower-priority or ordinary session still needs the regular route, the priority session stays in or moves to the fast group at its next request. This leaves the regular slot for the other session. Arrival or queue order can break ties among sessions with equal priority and the same dispatch conditions. |
 | A source fails or is paused | Cool down a transient failure and honour the upstream retry delay. A regular-route recovery queue uses a waiting request as the trial and bounds how many requests can claim that source's finite capacity. When retries run out or you choose **Stop queueing**, eligible requests can continue in route order. Background HTTP HEAD checks indicate reachability only. A paused source stops taking new requests. Explicit quota exhaustion gates the source until its retry window permits a trial. |
 | A request is cancelled or delivery is uncertain | Cancellation removes the waiting request or releases its active slot. Automatic retries or fallback require a retryable explicit rejection or a request known to be unsent, with no output delivered. A transport interruption with uncertain delivery or a partial response stops automatic replay of that attempt. |
 
 For example, suppose three sessions already use a regular group with three slots. One is a priority session. A fourth, ordinary session arrives when a compatible fast route is available. The ordinary session waits for the regular slot. At the next safe request boundary, the priority session is eligible for the fast route and the ordinary session can take the regular slot. If another regular slot opens first, the ordinary session can use it and the handoff is no longer needed.
 
-The runtime panel distinguishes active model requests, wait reasons and post-turn protection. Its request log shows individual attempts. Its switch log records a change of source or upstream model, so retrying the same route or waiting does not add a switch.
+The runtime panel uses DSH's live session state to replace stale completed rows with the current running state. It distinguishes active model requests, wait reasons and post-turn protection. The bounded upstream request history records each attempt, including first-attempt successes. A cancelled attempt is marked as unsent, submission unknown or submission confirmed. Even when submission is confirmed, billing remains unverified. The switch log tracks changes in the dispatch target. Waiting and retrying the same route do not add a switch.
 
 ## Upgrade and uninstall
 
-Let active turns finish, then back up `data/account-relay/` in your DSH home. Install the desired version into the same profile using its npm version. For 0.5.0, run:
+Let active turns finish, then back up `data/account-relay/` in your DSH home. Install the desired version into the same profile using its npm version. For 0.5.1, run:
 
 ~~~sh
-dsh plugin --profile web add dsh-account-relay@0.5.0
+dsh plugin --profile web add dsh-account-relay@0.5.1
 ~~~
 
-This version continues to read settings format 1. Reopen the same profile and check your saved relay models.
+The relay continues to read settings format 1. Older sources without a type are read as manual sources. Reopen the same profile and check your saved relay models.
 
 To remove the package from the profile:
 
@@ -86,7 +88,7 @@ The package command leaves the relay's settings and request records under `data/
 
 ## Development and release notes
 
-Run `npm run check` to syntax-check the shipped JavaScript. See the [changelog](CHANGELOG.md).
+Run `npm run check` in a source checkout to syntax-check the shipped JavaScript. See the [changelog](CHANGELOG.md) and [GitHub Releases](https://github.com/OverDustD7/dsh-account-relay/releases) for published changes.
 
 ## Feedback and security reports
 

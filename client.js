@@ -140,6 +140,12 @@ window.__ModuleLoader__.load({
         'failure.runningRetry': '等待重试',
         'failure.routeNext': '回退中',
         'failure.done': '已接续',
+        'failure.completed': '请求成功',
+        'failure.cancelled': '已取消',
+        'failure.queue_closed': '排队结束',
+        'failure.queue': '排队',
+        'failure.billing_not_sent': '本次不涉及上游推理计费',
+        'failure.billing_unverified': '计费状态未核实',
         'failure.stopped': '已停止',
         'failure.transport': '连接异常',
         'failure.streamClosed': '响应流提前关闭',
@@ -195,6 +201,7 @@ window.__ModuleLoader__.load({
         'runtime.requests': '个模型请求',
         'runtime.between': '会话运行中 · 请求间隙',
         'runtime.unknown': '会话运行中 · 请求状态待同步',
+        'runtime.nativeRunning': 'DSH 会话运行中 · 接力状态待同步',
         'runtime.hostRequest': '模型请求进行中 · 线路待确认',
         'runtime.hostReasoning': '推理中 · 线路待确认',
         'runtime.reasoning': '推理中',
@@ -357,6 +364,12 @@ window.__ModuleLoader__.load({
         'failure.runningRetry': 'Waiting for retry',
         'failure.routeNext': 'Falling back',
         'failure.done': 'Resumed',
+        'failure.completed': 'Completed',
+        'failure.cancelled': 'Cancelled',
+        'failure.queue_closed': 'Queue ended',
+        'failure.queue': 'Queue',
+        'failure.billing_not_sent': 'No upstream inference billing for this attempt',
+        'failure.billing_unverified': 'Billing unverified',
         'failure.stopped': 'Stopped',
         'failure.transport': 'Connection error',
         'failure.streamClosed': 'Response stream ended early',
@@ -412,6 +425,7 @@ window.__ModuleLoader__.load({
         'runtime.requests': 'model requests',
         'runtime.between': 'Session running · between model requests',
         'runtime.unknown': 'Session running · request status syncing',
+        'runtime.nativeRunning': 'DSH session running · relay status syncing',
         'runtime.hostRequest': 'Model request in progress · route unconfirmed',
         'runtime.hostReasoning': 'Reasoning · route unconfirmed',
         'runtime.reasoning': 'Reasoning',
@@ -718,7 +732,8 @@ window.__ModuleLoader__.load({
       .relay-history-meta { display: flex; align-items: baseline; gap: 3px 8px; flex-wrap: wrap; min-width: 0; }
       .relay-history-meta, .relay-history-detail { color: var(--relay-muted); overflow-wrap: anywhere; }
       .relay-history-result { font-weight: 620; color: var(--relay-text); }
-      .relay-history-result[data-result="recovered"] { color: var(--relay-accent); }
+      .relay-history-result[data-result="recovered"],
+      .relay-history-result[data-result="completed"] { color: var(--relay-accent); }
       .relay-history-attempts { margin: 0 0 9px; padding-inline-start: 9px; border-inline-start: 2px solid var(--relay-border); }
       .relay-history-attempts li + li { margin-top: 9px; }
       .relay-history-attempt-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 2px 8px; }
@@ -1595,9 +1610,11 @@ window.__ModuleLoader__.load({
       const failureRows = [...traces.values()].slice(0, visibleTraces).map(rows => {
         const first = rows[0]
         const last = rows.at(-1)
-        const issue = last.status ? last : rows.findLast(row => row.code !== undefined) ?? first
-        const issueLabel = issue.statusSource === 'hint' ? t('failure.httpHint') + ' ' + issue.status
-          : issue.status === 429 ? '429 ' + t('failure.limited') : issue.status >= 400 ? 'HTTP ' + issue.status
+        const issue = rows.findLast(row => row.status >= 400 || row.code !== undefined)
+        const issueLabel = issue === undefined ? ''
+          : issue.statusSource === 'hint' ? t('failure.httpHint') + ' ' + issue.status
+          : issue.status === 429 ? '429 ' + t('failure.limited')
+          : issue.status >= 400 ? 'HTTP ' + issue.status
           : t('failure.' + ({
             STREAM_CLOSED: 'streamClosed', TRANSPORT: 'transport', TIMEOUT: 'timeout', RATE_LIMIT: 'limited',
             CONNECTION_CLOSED: 'transport', ECONNRESET: 'transport', ENOTFOUND: 'transport',
@@ -1606,6 +1623,7 @@ window.__ModuleLoader__.load({
           }[issue.detailCode ?? issue.upstreamCode ?? issue.code] ?? 'error'))
         const outcome = t('failure.' + ({
           retry_regular: 'runningRetry', retry_fast: 'runningRetry', try_next: 'routeNext', recovered: 'done',
+          completed: 'completed', cancelled: 'cancelled', queue_closed: 'queue_closed',
         }[last.decision] ?? 'stopped'))
         return h('li', { key: first.traceId },
           h('details', { className: 'relay-history-entry' },
@@ -1613,8 +1631,8 @@ window.__ModuleLoader__.load({
               h('strong', null, requestTitle(first.sessionId)),
               h('time', { dateTime: new Date(last.at).toISOString(), title: new Date(last.at).toLocaleString() }, shortTime(last.at)),
               h('span', { className: 'relay-history-meta' },
-                h('span', null, issue.accountLabel),
-                h('span', null, issueLabel),
+                h('span', null, issue?.accountLabel ?? last.accountLabel ?? first.accountLabel),
+                issueLabel === '' ? null : h('span', null, issueLabel),
                 h('span', { className: 'relay-history-result', 'data-result': last.decision }, outcome))),
             h('ol', { className: 'relay-history-attempts' }, rows.map((row, index) => {
               const phase = row.phase ? t('failure.' + row.phase) : ''
@@ -1627,19 +1645,31 @@ window.__ModuleLoader__.load({
               const http = row.status !== undefined
                 ? (row.statusSource === 'hint' ? t('failure.httpHint') + ' · HTTP ' : 'HTTP ') + row.status
                 : row.code === undefined || row.phase === 'prepare' ? '' : t('failure.httpUnknown')
-              const error = [phase, http, row.detailCode === 'STREAM_CLOSED' ? t('failure.streamClosed') : '',
+              const billing = row.billing ?? (
+                row.submission === undefined ? undefined
+                  : row.submission === 'not_sent' ? 'not_sent' : 'unverified'
+              )
+              const detail = [
+                phase,
+                http,
+                row.detailCode === 'STREAM_CLOSED' ? t('failure.streamClosed') : '',
                 row.submission ? t('failure.submission_' + row.submission) : '',
-                row.upstreamCode ?? row.code, row.routeCode].filter(Boolean).join(' · ')
+                billing ? t('failure.billing_' + billing) : '',
+                row.upstreamCode ?? row.code,
+                row.routeCode,
+              ].filter(Boolean).join(' · ')
               const date = new Date(row.at)
               const provider = catalog?.providers?.find(entry => entry.name === row.accountLabel)
               const modelName = provider?.models?.find(entry => entry.id === row.upstreamModel)?.name ?? row.upstreamModel
               return h('li', { key: index },
                 h('div', { className: 'relay-history-attempt-head' },
-                  h('strong', null, t('failure.attempt').replace('{count}', row.attempt)),
+                  h('strong', null, row.attempt === undefined
+                    ? t('failure.queue')
+                    : t('failure.attempt').replace('{count}', row.attempt)),
                   h('time', { dateTime: date.toISOString(), title: date.toLocaleString() }, date.toLocaleTimeString())),
                 h('div', { className: 'relay-history-detail' }, [row.accountLabel, modelName].filter(Boolean).join(' · ')),
                 h('div', null, t('failure.' + row.decision)),
-                error === '' ? null : h('div', { className: 'relay-history-detail' }, error),
+                detail === '' ? null : h('div', { className: 'relay-history-detail' }, detail),
                 capacity === undefined ? null : h('div', { className: 'relay-history-detail' },
                   [inFlight, reserved, capacity.recoveryTrial ? t('failure.recoveryTrial') : ''].filter(Boolean).join(' · ')))
             }))))
@@ -1677,14 +1707,19 @@ window.__ModuleLoader__.load({
       const stages = new Map(runningSessions.map(row => [row.sessionId, row.requestStage]))
       const requestedSessions = new Set([...activeRequests, ...waitingRequests].map(row => row.sessionId))
       const otherRunning = runningSessions.filter(row => !requestedSessions.has(row.sessionId))
+      const recentCompletions = runtime?.completedRequests ?? []
+      const reportedSessions = new Set([...requestedSessions, ...runningSessions.map(row => row.sessionId)])
+      // DSH may report a new turn before the next poll of the relay API.
+      for (const { sessionId } of recentCompletions) {
+        if (reportedSessions.has(sessionId) || sessionList.byId[sessionId]?.running !== true) continue
+        reportedSessions.add(sessionId)
+        otherRunning.push({ sessionId, requestStage: 'nativeRunning' })
+      }
       const isHostRequest = row => row.requestStage === 'request' || row.requestStage === 'reasoning'
       const modelRequestCount = activeRequests.length + otherRunning.filter(isHostRequest).length
       const runningCount = new Set([...activeRequests, ...waitingRequests, ...otherRunning]
         .map(row => row.sessionId).filter(Boolean)).size
-      const currentSessions = new Set([...activeRequests, ...waitingRequests, ...runningSessions].map(row => row.sessionId))
-      const completedRequests = (runtime?.completedRequests ?? []).filter(
-        row => !currentSessions.has(row.sessionId),
-      )
+      const completedRequests = recentCompletions.filter(row => !reportedSessions.has(row.sessionId))
       const hasProtection = completedRequests.some(row => row.protectedUntil > runtime.generatedAt)
       const runtimeRow = (request, state) => {
         const provider = catalog?.providers?.find(entry => entry.id === request.provider)
@@ -1699,7 +1734,10 @@ window.__ModuleLoader__.load({
         const route = [provider?.name ?? request.accountLabel, actualModel?.name ?? request.upstreamModel].join(' · ')
         const hostStage = request.requestStage
         const subtitle = state === 'host' ? t('runtime.' + ({
-          between: 'between', request: 'hostRequest', reasoning: 'hostReasoning',
+          between: 'between',
+          request: 'hostRequest',
+          reasoning: 'hostReasoning',
+          nativeRunning: 'nativeRunning',
         }[hostStage] ?? 'unknown'))
           : state === 'waiting' ? waitingLabel
             : state === 'request' && stages.get(request.sessionId) === 'reasoning'
@@ -1895,7 +1933,11 @@ window.__ModuleLoader__.load({
                     h('strong', null, requestTitle(row.sessionId)),
                     h('time', { dateTime: new Date(row.at).toISOString() }, shortTime(row.at))),
                   h('div', { className: 'relay-history-detail' },
-                    [t('runtime.queue_' + row.outcome), t('failure.submission_not_sent')].join(' · ')))))),
+                    [
+                      t('runtime.queue_' + row.outcome),
+                      t('failure.submission_not_sent'),
+                      t('failure.billing_not_sent'),
+                    ].join(' · ')))))),
             failureRows.length === 0 ? null : h('details', { className: 'relay-history' },
               h('summary', null, t('failure.history')),
               h('ul', { className: 'relay-history-list', 'aria-label': t('failure.history') }, failureRows),

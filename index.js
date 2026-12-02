@@ -55,7 +55,7 @@ export function apply(ctx) {
   pools.set(store.file, host)
   const failures = new FailureHistory()
   const routeHistory = new RouteHistory()
-  const assistantActivity = createAssistantActivity()
+  const assistantActivity = host.assistantActivity ??= createAssistantActivity()
   const loaded = store.load()
   let settings = loaded.settings
   let warnings = loaded.errors.slice()
@@ -134,7 +134,7 @@ export function apply(ctx) {
       try {
         failures.append(row)
       } catch {
-        ctx.logger?.warn?.('[account-relay] 无法保存本地失败记录')
+        ctx.logger?.warn?.('[account-relay] 无法保存本地请求记录')
       }
     },
     recordDispatch(row) {
