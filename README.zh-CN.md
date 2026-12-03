@@ -8,7 +8,7 @@
 
 ## 发布与支持状态
 
-本文档对应面向 DSH 网页界面的账号接力 [0.5.1](https://github.com/OverDustD7/dsh-account-relay/releases/tag/v0.5.1)。插件声明兼容 DSH 0.2.3-alpha.3 及后续版本。接力模型声明支持文本输入，侧栏设置需要网页界面。
+本文档对应面向 DSH 网页界面的账号接力 [0.5.2](https://github.com/OverDustD7/dsh-account-relay/releases/tag/v0.5.2)。插件声明兼容 DSH 0.2.3-alpha.3 及后续版本。接力模型在启用的 DSH 目录线路声明支持图片时接受图片。指定了推理档位时，含图请求只使用同时支持图片和该档位的线路。侧栏设置需要网页界面。
 
 ## 环境要求
 
@@ -62,10 +62,10 @@ dsh plugin --profile web add dsh-account-relay
 
 ## 升级与卸载
 
-等当前会话轮次结束后，先备份 DSH 主目录下的 `data/account-relay/`。在同一配置档安装目标 npm 版本。升级到 0.5.1 可运行：
+等当前会话轮次结束后，先备份 DSH 主目录下的 `data/account-relay/`。在同一配置档安装目标 npm 版本。升级到 0.5.2 可运行：
 
 ~~~sh
-dsh plugin --profile web add dsh-account-relay@0.5.1
+dsh plugin --profile web add dsh-account-relay@0.5.2
 ~~~
 
 接力继续读取格式 1 的设置。旧配置中缺少来源类型的条目会按手工来源读取。重新打开同一配置档，检查已保存的接力模型。

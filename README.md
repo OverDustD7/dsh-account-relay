@@ -8,7 +8,7 @@ Account Relay combines model sources already configured in DeepSeek Harness (DSH
 
 ## Status and support
 
-This README describes Account Relay [0.5.1](https://github.com/OverDustD7/dsh-account-relay/releases/tag/v0.5.1) for the DSH web interface. The package declares compatibility with DSH 0.2.3-alpha.3 and later. Relay models advertise text input. The sidebar requires the web interface.
+This README describes Account Relay [0.5.2](https://github.com/OverDustD7/dsh-account-relay/releases/tag/v0.5.2) for the DSH web interface. The package declares compatibility with DSH 0.2.3-alpha.3 and later. Relay models accept images when an enabled route from the DSH catalog declares image input. Image requests use only routes that also support the selected reasoning effort, when set. The sidebar requires the web interface.
 
 ## Requirements
 
@@ -62,10 +62,10 @@ The runtime panel uses DSH's live session state to replace stale completed rows 
 
 ## Upgrade and uninstall
 
-Let active turns finish, then back up `data/account-relay/` in your DSH home. Install the desired version into the same profile using its npm version. For 0.5.1, run:
+Let active turns finish, then back up `data/account-relay/` in your DSH home. Install the desired version into the same profile using its npm version. For 0.5.2, run:
 
 ~~~sh
-dsh plugin --profile web add dsh-account-relay@0.5.1
+dsh plugin --profile web add dsh-account-relay@0.5.2
 ~~~
 
 The relay continues to read settings format 1. Older sources without a type are read as manual sources. Reopen the same profile and check your saved relay models.

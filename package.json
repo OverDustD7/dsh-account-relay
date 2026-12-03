@@ -1,6 +1,6 @@
 {
   "name": "dsh-account-relay",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "description": "Use configured model sources in DeepSeek Harness with shared concurrency limits, routing groups and session priorities.",
   "type": "module",
   "main": "index.js",

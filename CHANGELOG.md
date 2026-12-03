@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.2
+
+- Fix image uploads when an enabled DSH catalog route supports image input. Preserve attachments and dispatch only to routes that also support the selected reasoning effort, when set.
+
 ## 0.5.1
 
 - Preserve eligible priority assignments to an available fast route when protection expires and a lower-priority session still needs the freed regular slot.
