@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.3
+
+- Preserve native reasoning history for later requests to the same upstream provider and model.
+
 ## 0.5.2
 
 - Fix image uploads when an enabled DSH catalog route supports image input. Preserve attachments and dispatch only to routes that also support the selected reasoning effort, when set.
