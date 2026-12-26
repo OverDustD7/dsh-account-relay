@@ -169,6 +169,7 @@ window.__ModuleLoader__.load({
         'failure.stream': '读取响应',
         'failure.request': '请求',
         'failure.retry_regular': '排队等常用线路重试',
+        'failure.retry_transport': '等待传输错误同线重试',
         'failure.retry_fast': '冷却后重试快速线路',
         'failure.try_next': '按顺位换线路',
         'failure.no_route': '没有其他可用线路',
@@ -225,6 +226,8 @@ window.__ModuleLoader__.load({
         'global.unreachable': '端点无响应',
         'global.reachabilityUnavailable': '无可检查的端点',
         'global.retryHint': '遇到限流或服务端错误时先排队等恢复。重试用完后按线路顺位分配。次数设为 0 可直接顺延。',
+        'global.transportRetry': '传输错误重试',
+        'global.transportRetryHint': '默认关闭。将次数设为正数可在开始输出前遇到传输错误时重试。若上游已收到原请求，重试可能重复计费。',
         'route.pauseSource': '暂停',
         'route.resumeSource': '恢复',
         'route.paused': '已暂停',
@@ -393,6 +396,7 @@ window.__ModuleLoader__.load({
         'failure.stream': 'Reading response',
         'failure.request': 'Request',
         'failure.retry_regular': 'Queued for a regular route retry',
+        'failure.retry_transport': 'Waiting to retry same route after transport error',
         'failure.retry_fast': 'Retry fast route after cooldown',
         'failure.try_next': 'Move to the next route',
         'failure.no_route': 'No other route available',
@@ -449,6 +453,8 @@ window.__ModuleLoader__.load({
         'global.unreachable': 'Endpoint unresponsive',
         'global.reachabilityUnavailable': 'No endpoint available to check',
         'global.retryHint': 'Wait for a regular route after rate limits or server errors, then follow the route order when retries run out. Set retries to 0 to skip this wait.',
+        'global.transportRetry': 'Transport error retries',
+        'global.transportRetryHint': 'Off by default. Set a positive retry count to retry transport errors before output starts. If the provider received the original request, retries may incur duplicate charges.',
         'route.pauseSource': 'Pause',
         'route.resumeSource': 'Resume',
         'route.paused': 'Paused',
@@ -1728,7 +1734,7 @@ window.__ModuleLoader__.load({
         const waitingLabel = request.swapSessionId === undefined
           ? [t(request.waitingForBaseRecovery ? 'runtime.waitingRecovery'
             : request.waitingForFastCapacity ? 'runtime.waitingFast' : 'runtime.waiting'),
-            request.recoverySourceLabel].filter(Boolean).join(' · ')
+            request.recoverySourceLabel ?? request.waitingSourceLabel].filter(Boolean).join(' · ')
           : [t('runtime.waitingSwap'), swapSession === undefined ? '' : nativeSessionTitle(request.swapSessionId, swapSession)]
             .filter(Boolean).join(' · ')
         const route = [provider?.name ?? request.accountLabel, actualModel?.name ?? request.upstreamModel].join(' · ')
@@ -1896,6 +1902,23 @@ window.__ModuleLoader__.load({
               }),
               h('span', { 'aria-hidden': 'true' }, t('global.seconds')))),
           h('p', { style: S.hint }, t('global.retryHint')))),
+        rightCard(t('global.transportRetry'), '', h(React.Fragment, null,
+          h(Field, { label: t('global.retryInterval') },
+            h('div', { className: 'relay-protection-input' },
+              h(NumberInput, {
+                value: Math.round((draft.transportRetryIntervalMs ?? 10000) / 1000), min: 1, max: 600,
+                ariaLabel: t('global.transportRetry') + ' ' + t('global.retryInterval') + ' (' + t('global.seconds') + ')',
+                onChange: value => edit(state => { state.transportRetryIntervalMs = Math.max(1, value) * 1000 }),
+              }),
+              h('span', { 'aria-hidden': 'true' }, t('global.seconds')))),
+          h(Field, { label: t('global.retryAttempts') },
+            h('div', { className: 'relay-protection-input' },
+              h(NumberInput, {
+                value: draft.transportRetryAttempts ?? 0, min: 0, max: 100,
+                ariaLabel: t('global.transportRetry') + ' ' + t('global.retryAttempts'),
+                onChange: value => edit(state => { state.transportRetryAttempts = Math.max(0, value) }),
+              }))),
+          h('p', { style: S.hint }, t('global.transportRetryHint')))),
         rightCard(t('runtime.section'), runtime === undefined ? ''
           : [runningCount + ' ' + t('runtime.sessions'), modelRequestCount + ' ' + t('runtime.requests'),
             runtime.totals.queued + ' ' + t('editor.awaiting')].join(' · '),

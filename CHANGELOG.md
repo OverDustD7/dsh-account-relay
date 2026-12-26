@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.0
+
+- Refresh eligible routes for queued requests when settings change. End a legacy unsent wait explicitly when reload cannot refresh its old filter.
+- Release in-flight capacity at the stream's terminal event, and show the source a queued request is waiting for.
+- Transport retries are off by default for new installations and older settings without a retry count. Explicit counts are preserved. Set a positive count to enable retries before output starts, with a default interval of 10 seconds. Retrying when delivery is uncertain can incur duplicate charges.
+
 ## 0.5.3
 
 - Preserve native reasoning history for later requests to the same upstream provider and model.
